@@ -4,12 +4,24 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { requireAdmin } from "../server/auth";
 import { getAdminRecord, localAdminRecords, listAdminRecords, moveAdminRecord, restoreAdminRevision, saveAdminRecord, seedDatabase, type AdminContentType } from "../server/content-admin";
-import { adminRouteForType } from "../server/routes";
+import { adminRouteForType, simpleSectionId } from "../server/routes";
 import { parseContentStatus, validateAdminRecord } from "../../content/admin-validation";
 import { HOME_FIELDS, HOME_ARRAY_FIELDS } from "../../content/home-fields";
+import { DENMARK_PATH, DENMARK_FIELDS, DENMARK_PAGE_ID, UK_EVENT_ID, UK_FIELDS, UK_PATH, isEventPage } from "../../content/event-pages";
 import { CONTENT_TAGS } from "../../content/cache-tags";
 
 const TYPES = new Set<AdminContentType>(["artist", "gallery", "programme", "ticket", "faq", "page"]);
+
+function refreshPublicContent(type: AdminContentType) {
+  updateTag(CONTENT_TAGS[type]);
+  revalidatePath("/");
+  revalidatePath(DENMARK_PATH);
+  revalidatePath(UK_PATH);
+}
+
+function returnToEditor(type: AdminContentType, id: string): never {
+  redirect(`/admin?saved=1&section=${encodeURIComponent(`${type}:${id}`)}#${simpleSectionId(type, id)}`);
+}
 
 export async function seedDatabaseAction() {
   const actor = await requireAdmin();
@@ -28,6 +40,10 @@ function jsonField(value: FormDataEntryValue | null, label: string): unknown {
 }
 
 function structuredData(type: AdminContentType, formData: FormData, original: Record<string, unknown>): Record<string, unknown> {
+  if (type === "page" && typeof original.id === "string" && isEventPage(original.id)) {
+    const fields = original.id === DENMARK_PAGE_ID ? DENMARK_FIELDS : UK_FIELDS;
+    return { ...original, ...Object.fromEntries(Object.keys(fields).map(key => [key, String(formData.get(key) ?? "").trim()])) };
+  }
   if (type === "page" && original.id === "page-home") return { ...original, ...Object.fromEntries(Object.entries(HOME_FIELDS).map(([group, definition]) => [group, Object.fromEntries(Object.keys(definition.fields).map(key => [key, HOME_ARRAY_FIELDS.has(key) ? lines(formData.get(`home:${group}:${key}`)) : String(formData.get(`home:${group}:${key}`) ?? "").trim()]))])) };
   if (type === "artist") return { ...original,
     name: String(formData.get("name") ?? "").trim(), type: String(formData.get("artistType") ?? "").trim(),
@@ -59,7 +75,7 @@ export async function saveRecordAction(formData: FormData) {
   const status = intent === "publish" ? "published" : intent === "draft" ? "draft" : intent === "archive" ? "archived" : requestedStatus;
   const sortOrder = Number(formData.get("sortOrder") ?? 0);
   if (!id || id.length > 160 || !Number.isInteger(sortOrder) || sortOrder < -2147483648 || sortOrder > 2147483647) throw new Error("Invalid record metadata.");
-  const current = await getAdminRecord(type, id) ?? (type === "page" && id === "page-home" ? localAdminRecords("page").find(record => record.id === id) : null);
+  const current = await getAdminRecord(type, id) ?? (type === "page" && ["page-home", DENMARK_PAGE_ID].includes(id) ? localAdminRecords("page").find(record => record.id === id) : null);
   if (!current) throw new Error("Record not found. Reload the content list.");
   const original = current.data;
   const prepared: Record<string, unknown> = { ...structuredData(type, formData, original as Record<string, unknown>), id, status };
@@ -70,11 +86,8 @@ export async function saveRecordAction(formData: FormData) {
   await saveAdminRecord(actor, { id, type, slug, status, sortOrder, data, updatedAt: expectedUpdatedAt }, expectedUpdatedAt);
   const route = adminRouteForType(type);
   revalidatePath(`/admin/${route}`);
-  // Rebuild the public homepage as well as the tagged published-data cache.
-  // Gallery image replacements must be visible without a redeployment.
-  revalidatePath("/");
-  updateTag(CONTENT_TAGS[type]);
-  if (formData.get("returnRoute") === "simple") redirect(`/admin?saved=1&section=${encodeURIComponent(`${type}:${id}`)}#section-${id === "page-home" ? "home" : type}`);
+  refreshPublicContent(type);
+  if (formData.get("returnRoute") === "simple") returnToEditor(type, id);
   if (type === "gallery") redirect(`/admin/gallery?edit=${encodeURIComponent(id)}&saved=1#record-editor`);
   redirect(`/admin/${route}?saved=1`);
 }
@@ -88,8 +101,7 @@ export async function restoreRevisionAction(formData: FormData) {
   const route = adminRouteForType(restored.type);
   revalidatePath(`/admin/${route}`);
   revalidatePath(`/admin/revisions/${restored.type}/${encodeURIComponent(restored.id)}`);
-  updateTag(CONTENT_TAGS[restored.type]);
-  revalidatePath("/");
+  refreshPublicContent(restored.type);
   redirect(`/admin/${route}?edit=${encodeURIComponent(restored.id)}&restored=1`);
 }
 
@@ -115,21 +127,23 @@ export async function createRecordFormAction(_state: { error: string }, formData
   try {
     const actor = await requireAdmin();
     const type = String(formData.get("type")) as AdminContentType;
-    if (!TYPES.has(type) || type === "page") throw new Error("Invalid record type.");
+    if (!TYPES.has(type)) throw new Error("Invalid record type.");
     const id = String(formData.get("id") ?? "");
-    if (!new RegExp(`^${type}-[0-9a-f-]{36}$`).test(id)) throw new Error("Invalid record ID.");
+    const validId = type === "page" ? UK_EVENT_ID.test(id) : new RegExp(`^${type}-[0-9a-f-]{36}$`).test(id);
+    if (!validId) throw new Error("Invalid record ID.");
     if (await getAdminRecord(type, id)) throw new Error("This record changed. Reload before saving.");
-    const baseline = localAdminRecords(type)[0];
-    if (!baseline) throw new Error("Invalid record template.");
+    const template = type === "page" ? { id } : localAdminRecords(type)[0]?.data;
+    if (!template) throw new Error("Invalid record template.");
     const rows = (await listAdminRecords(type)).records;
     const sortOrder = Math.min(2147483647, Math.max(0, ...rows.map(row => row.sortOrder)) + 1);
     const slug = type === "artist" ? String(formData.get("slug") ?? "").trim() : null;
     const status = type === "gallery" && formData.get("intent") === "publish" ? "published" : "draft";
-    const data = validateAdminRecord({ ...structuredData(type, formData, baseline.data), id, status, sortOrder, ...(slug ? { slug } : {}) }, { id, type, slug, status, sortOrder });
+    const data = validateAdminRecord({ ...structuredData(type, formData, template), id, status, sortOrder, ...(slug ? { slug } : {}) }, { id, type, slug, status, sortOrder });
     await saveAdminRecord(actor, { id, type, slug, status, sortOrder, data, updatedAt: null }, null);
-    updateTag(CONTENT_TAGS[type]); revalidatePath("/admin"); revalidatePath("/");
+    refreshPublicContent(type);
+    revalidatePath("/admin");
     if (type === "gallery") { revalidatePath("/admin/gallery"); redirect(`/admin/gallery?edit=${encodeURIComponent(id)}&saved=1#record-editor`); }
-    redirect(`/admin?saved=1&section=${encodeURIComponent(`${type}:${id}`)}#section-${id === "page-home" ? "home" : type}`);
+    returnToEditor(type, id);
   } catch (error) { unstable_rethrow(error); return formError(error); }
 }
 export async function moveRecordAction(formData: FormData) {
@@ -141,8 +155,9 @@ export async function moveRecordAction(formData: FormData) {
   if (direction !== -1 && direction !== 1) throw new Error("Invalid record direction.");
   const expected = String(formData.get("expectedUpdatedAt") ?? "") || null;
   await moveAdminRecord(actor, type, id, expected, direction);
-  updateTag(CONTENT_TAGS[type]); revalidatePath("/admin"); revalidatePath("/");
-  redirect(`/admin?saved=1&section=${encodeURIComponent(`${type}:${id}`)}#section-${id === "page-home" ? "home" : type}`);
+  refreshPublicContent(type);
+  revalidatePath("/admin");
+  returnToEditor(type, id);
 }
 
 export async function moveRecordFormAction(_state: { error: string }, formData: FormData): Promise<{ error: string }> {

@@ -1,0 +1,38 @@
+.eventSectionLinks {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px clamp(20px, 5vw, 48px);
+  padding: 18px var(--page-gutter);
+  border-block: 1px solid var(--color-line);
+}
+
+.eventSectionLinks a { min-height: 44px; }
+
+.eventText { white-space: pre-line; }
+
+.ukEvents .ukEventsHero {
+  min-height: 65svh;
+  padding-bottom: 0;
+}
+
+.ukEventsSection .textLink { margin-top: 24px; }
+
+.ukEventsPrevious {
+  background: var(--color-dark);
+  color: var(--color-white);
+}
+
+.ukEvent {
+  display: grid;
+  max-width: 72ch;
+  gap: 12px;
+  padding: 28px 0;
+  border-top: 1px solid currentColor;
+  overflow-wrap: anywhere;
+}
+
+.ukEvent h3 { font-size: clamp(32px, 6vw, 56px); }
+.ukEvent h4 { font-size: clamp(22px, 4vw, 32px); }
+.ukEvent .button { justify-self: start; }

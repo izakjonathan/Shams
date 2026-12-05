@@ -115,7 +115,6 @@ export interface ContactPageContent {
 export interface NavigationItem extends ContentRecord {
   readonly label: string;
   readonly href: string;
-  readonly mobileLabel?: string;
 }
 
 export interface HomeContent {

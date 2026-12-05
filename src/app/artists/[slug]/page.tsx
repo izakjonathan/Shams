@@ -7,11 +7,12 @@ import { PageCloseButton } from "../../../components/PageCloseButton";
 import { contentRepository } from "../../../features/content";
 import { publicContentRepository } from "../../../features/content/server";
 
+import { DENMARK_PATH } from "../../../features/content/event-pages";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const localArtists = contentRepository.getArtists();
-const event = contentRepository.getEvent();
 
 export const dynamicParams = true;
 
@@ -21,7 +22,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const artist = await publicContentRepository.getArtistBySlug(slug);
+  const [artist, event] = await Promise.all([publicContentRepository.getArtistBySlug(slug), publicContentRepository.getDenmarkEvent()]);
 
   if (!artist) return { title: "Artist not found", robots: { index: false, follow: false } };
 
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ArtistPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const artists = await publicContentRepository.getArtists();
+  const [artists, event] = await Promise.all([publicContentRepository.getArtists(), publicContentRepository.getDenmarkEvent()]);
   const artist = artists.find((entry) => entry.slug === slug);
   if (!artist) {
     notFound();
@@ -53,7 +54,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
   return (
     <main className="artistPage" id="main-content" tabIndex={-1}>
       <PageCloseButton
-        href={`/#artist-${artist.slug}`}
+        href={`${DENMARK_PATH}#artist-${artist.slug}`}
         label="Close the artist page and return to the lineup"
         className="artistPageClose"
       />

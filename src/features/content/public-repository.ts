@@ -2,6 +2,7 @@ import "server-only";
 
 import { getAdminIdentity } from "../admin/server/auth";
 import { draftMode } from "next/headers";
+import { DENMARK_PAGE_ID, UK_EVENT_ID, denmarkEvent, type DenmarkEvent, type UkEvent } from "./event-pages";
 import { contentRepository } from "./repository";
 import type {
   HomeContent,
@@ -76,7 +77,8 @@ async function records(type: PublicContentType) {
 }
 
 export const publicContentRepository = {
-  getEvent: () => contentRepository.getEvent(),
+  getDenmarkEvent: async () => (await records("page") as DenmarkEvent[]).find(item => item.id === DENMARK_PAGE_ID) ?? denmarkEvent,
+  getUkEvents: async () => (await records("page") as UkEvent[]).filter(item => UK_EVENT_ID.test(item.id)),
   getHome: async () => {
     if (sourceMode() === "local") return contentRepository.getHome();
     return (await records("page") as HomeContent[]).find(item => item.id === "page-home") ?? contentRepository.getHome();

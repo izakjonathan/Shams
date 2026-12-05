@@ -101,7 +101,7 @@ const cachedPublishedReaders: Record<
   ),
   page: unstable_cache(
     () => queryDatabase("page", false),
-    ["public-pages-v3"],
+    ["public-pages-v4"],
     { revalidate: 60, tags: [CONTENT_TAGS.page] },
   ),
 };

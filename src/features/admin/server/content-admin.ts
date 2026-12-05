@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq } from "drizzle-orm";
 import { contentRepository } from "../../content";
 import { normalizeAdminRecordData, validateAdminRecord } from "../../content/admin-validation";
 import { completeRecordFromCanonicalBaseline } from "../../content/canonical-record-completion";
+import { denmarkEvent } from "../../content/event-pages";
 import type { ContentStatus } from "../../content/models";
 import packageJson from "../../../../package.json";
 import { getDatabase, isDatabaseConfigured } from "../../../db/client";
@@ -38,7 +39,7 @@ export function localAdminRecords(type: AdminContentType): AdminRecord[] {
     : type === "programme" ? contentRepository.getProgramme()
       : type === "ticket" ? contentRepository.getTickets()
         : type === "faq" ? contentRepository.getFaqs()
-          : [contentRepository.getHome(), contentRepository.getInformationPage("privacy"), contentRepository.getInformationPage("terms"), contentRepository.getInformationPage("accessibility"), contentRepository.getContactPage()];
+          : [contentRepository.getHome(), denmarkEvent, contentRepository.getInformationPage("privacy"), contentRepository.getInformationPage("terms"), contentRepository.getInformationPage("accessibility"), contentRepository.getContactPage()];
   return records.map((record) => ({
     id: record.id,
     type,

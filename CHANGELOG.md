@@ -1,3 +1,10 @@
+## 2.11.0
+
+- Added three primary routes for Home, Denmark and UK, with country-specific metadata and sitemap entries.
+- Moved Copenhagen content to Denmark and kept existing artist URLs and bookmarked section links.
+- Added Denmark event settings and a UK event collection with drafts, preview, publication, revision history and date-based listings.
+- Kept the gallery and newsletter on Home and preserved the shared curtain, splash and reduced-motion behavior.
+
 ## 2.10.27 — Animation lifecycle and media delivery hardening
 
 - Gallery now pauses automatically when off-screen or in a hidden tab, and defaults to paused for Reduce Motion; explicit manual resume remains possible.

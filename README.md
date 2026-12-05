@@ -1,3 +1,13 @@
+# Shams for Humanity
+
+## v2.11.0
+
+- [Home](/) introduces Shams for Humanity and includes the mission, gallery and newsletter.
+- [Events in Denmark](/events/denmark) holds the Copenhagen lineup, programme, venue information, tickets and FAQs.
+- [Events in UK](/events/uk) lists upcoming and previous UK events. Each list has an empty state until entries are published.
+
+Use the protected `/admin` content editor. **Denmark event details** controls the event dates, venue, access and optional checkout URL. The Denmark collections control artists, programme, tickets and FAQs. Existing Denmark section headings and hero labels remain in **Homepage** under the fields marked Denmark. Under **UK events**, add a draft, preview it and publish when the first day is confirmed. The last day is optional. Events move to Previous the day after their last day in the UK. Archived events are hidden from the public site.
+
 ## 2.10.6 — Multiple admin logins
 
 ## 2.10.18 — Sun motif and original header blending
@@ -66,7 +76,7 @@ Homepage copy is a validated `page` record with stable ID `page-home` and no slu
 ## 2.10.6 — Frontend editing view
 
 The admin landing page renders the shared public homepage with section controls and direct record edit links. Gallery controls follow the current slide; FAQs and programme filters remain interactive. Navigation uses the public paper colour and typography. Drafts and archives remain available in collection editors, while the landing preview shows published content. Homepage hero/about/mission/event/newsletter copy remains code-managed; this release does not add database fields for that copy. Save, publication, authorization, revisions and concurrency checks are unchanged.
-# Shams for Humanity — 2.10.6
+## Project setup
 Admin login now distinguishes storage/setup errors from genuine attempt limits and can initialize only missing login-counter storage after configured credentials verify.
 
 A Next.js festival website with a single-administrator PostgreSQL content studio. This handover candidate corrects the deployed 2.10.0 media-validation regression and extends the original 2.9.4 code, preserves its visual system and relocates implementation into feature domains.

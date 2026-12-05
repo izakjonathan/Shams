@@ -1,3 +1,5 @@
+import { DENMARK_FIELDS, DENMARK_PAGE_ID, UK_EVENT_ID, UK_FIELDS, isCalendarDate } from "./event-pages";
+import { safeExternalUrl } from "../../lib/site";
 import { HOME_FIELDS, HOME_ARRAY_FIELDS } from "./home-fields";
 import { isLocalMedia } from "./media-path";
 import type { ContentStatus, ProgrammeCategory, TicketAvailability } from "./models";
@@ -158,7 +160,39 @@ function validateFaq(data: Record<string, unknown>) {
   string(data.answer, "faq.answer");
 }
 
+function validateEventPage(data: Record<string, unknown>, metadata: AdminRecordMetadata) {
+  if (metadata.slug !== null) fail("Event pages use a fixed public path.");
+  const denmark = metadata.id === DENMARK_PAGE_ID;
+  const fields = denmark ? DENMARK_FIELDS : UK_FIELDS;
+  for (const key of Object.keys(fields)) {
+    if (typeof data[key] !== "string") fail(`Event field ${key} must be text.`);
+  }
+  string(data.name, "event.name");
+  const ticketUrl = data.ticketUrl as string;
+  if (ticketUrl && !safeExternalUrl(ticketUrl)) fail("Ticket booking URL must be a valid HTTPS URL.");
+  if (denmark) {
+    for (const key of ["tagline", "city", "date", "timeRange", "venue", "experience", "access"]) string(data[key], `event.${key}`);
+    const start = string(data.isoStart, "event.isoStart");
+    const end = string(data.isoEnd, "event.isoEnd");
+    const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})$/;
+    if (![start, end].every(value => timestamp.test(value) && isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value))) || Date.parse(end) < Date.parse(start)) {
+      fail("Enter valid ISO start and end times with offsets. The end must be at or after the start.");
+    }
+  } else {
+    const start = data.startDate as string;
+    const end = data.endDate as string;
+    if ((start && !isCalendarDate(start)) || (end && (!isCalendarDate(end) || !start || end < start))) {
+      fail("Enter valid event dates. The last day must be at or after the first day.");
+    }
+    if (metadata.status === "published" && !start) fail("Enter the first day before publishing.");
+  }
+}
+
 function validatePage(data: Record<string, unknown>, metadata: AdminRecordMetadata) {
+  if (metadata.id === DENMARK_PAGE_ID || UK_EVENT_ID.test(metadata.id)) {
+    validateEventPage(data, metadata);
+    return;
+  }
   if (metadata.id === "page-home") {
     if (metadata.slug !== null) fail("Homepage cannot have a slug.");
     for (const [group, definition] of Object.entries(HOME_FIELDS)) {

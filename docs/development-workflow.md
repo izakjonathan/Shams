@@ -1,3 +1,7 @@
+## v2.11.0 release workflow
+
+Start from the latest GitHub `main` and use Node.js 24 and `npm ci`. Run `npm run verify`, `npm run test:db` on an isolated PostgreSQL 17 database and `node scripts/test-public-media-local.mjs` after the build. Verify all three routes on the Vercel PR preview and check the GitHub quality gate before merging. Confirm the production alias serves the merged commit. Test authoring on an isolated database. This release requires no production data operation.
+
 ## 2.10.6 — Multiple admin logins
 
 ## 2.10.18 — Sun motif and original header blending

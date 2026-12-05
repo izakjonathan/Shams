@@ -21,7 +21,7 @@ test("mobile menu opens, closes, and returns interaction to the page", async ({ 
 });
 
 test("artist page opens through the curtain and closes back to its lineup row", async ({ page }) => {
-  await page.goto("/#lineup");
+  await page.goto("/events/denmark#lineup");
   const artistLink = page.getByRole("link", { name: /View .* artist page/ }).first();
   const targetHref = await artistLink.getAttribute("href");
   const rowId = await artistLink.locator("..").getAttribute("id");
@@ -34,7 +34,7 @@ test("artist page opens through the curtain and closes back to its lineup row", 
 
   await page.getByRole("link", { name: "Close the artist page and return to the lineup" }).click();
   await waitForRouteIdle(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/events\/denmark$/);
   await expect(page.locator(`#${rowId}`)).toBeInViewport();
 });
 
@@ -56,7 +56,7 @@ test("information page close returns to the footer", async ({ page }) => {
 });
 
 test("programme filters remain usable and publish their state accessibly", async ({ page }) => {
-  await page.goto("/#programme");
+  await page.goto("/events/denmark#programme");
   const filters = page.getByRole("group", { name: "Filter programme" });
   await expect(filters).toBeVisible();
 
@@ -66,4 +66,36 @@ test("programme filters remain usable and publish their state accessibly", async
   const entries = page.locator(".programmeEntry");
   expect(await entries.count()).toBeGreaterThan(0);
   await expect(entries.locator(".programmeEntryMeta span:last-child").first()).toHaveText(/music/i);
+});
+
+test("the three primary routes work across viewport sizes", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const nav = () => page.getByRole("navigation", { name: testInfo.project.use.isMobile ? "Mobile navigation" : "Primary navigation" });
+  const openMenu = async () => {
+    if (testInfo.project.use.isMobile) await page.getByRole("button", { name: "Open navigation menu" }).click();
+  };
+  await expect(page.locator("#mission, #gallery, #newsletter")).toHaveCount(3);
+  await expect(page.locator("#lineup, #programme, #tickets")).toHaveCount(0);
+  for (const [label, path] of [["Events in Denmark", "/events/denmark"], ["Events in UK", "/events/uk"], ["Home", "/"]]) {
+    await openMenu();
+    await expect(nav().getByRole("link")).toHaveText(["Home", "Events in Denmark", "Events in UK"]);
+    await nav().getByRole("link", { name: label, exact: true }).click();
+    await waitForRouteIdle(page);
+    await expect(page).toHaveURL(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (path.endsWith("denmark")) await expect(page.locator("#lineup, #programme, #info, #tickets, #faq")).toHaveCount(5);
+    if (path.endsWith("/uk")) {
+      await expect(page.getByText("No UK events have been announced yet.")).toBeAttached();
+      await expect(page.getByRole("heading", { name: "Previous events" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Get tickets" })).toHaveCount(0);
+    }
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(new URL(canonical!).pathname).toBe(path);
+  }
+});
+
+test("old Copenhagen bookmarks still take readers to the relocated section", async ({ page }) => {
+  await page.goto("/?view=legacy#tickets");
+  await expect(page).toHaveURL(/\/events\/denmark\?view=legacy#tickets$/);
+  await expect(page.locator("#tickets")).toBeInViewport();
 });

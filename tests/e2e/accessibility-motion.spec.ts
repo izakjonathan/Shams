@@ -7,13 +7,13 @@ test.beforeEach(async ({ page }) => {
 
 test("reduced motion keeps navigation functional", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/events/denmark");
   await page.getByRole("link", { name: /View .* artist page/ }).first().click();
   await expect(page.locator(".artistPage h1")).toBeVisible();
 });
 
 test("external artist links announce a new tab", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/events/denmark");
   await page.getByRole("link", { name: /View .* artist page/ }).first().click();
   const external = page.locator('a[target="_blank"]').first();
   if (await external.count()) {
