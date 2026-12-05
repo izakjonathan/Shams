@@ -35,8 +35,8 @@ function parsePublicUrl(name, { required = false } = {}) {
 }
 
 const pkg = readJson("package.json");
-if (pkg.version !== "2.10.27") {
-  errors.push(`package.json version must be 2.10.27 for this release (found ${pkg.version}).`);
+if (pkg.version !== "2.11.0") {
+  errors.push(`package.json version must be 2.11.0 for this release (found ${pkg.version}).`);
 }
 
 for (const path of [
@@ -44,6 +44,8 @@ for (const path of [
   "src/app/global-error.tsx",
   "RELEASE_CHECKLIST.md",
   ".env.example",
+  "src/app/events/denmark/page.tsx",
+  "src/app/events/uk/page.tsx",
   "src/app/privacy/page.tsx",
   "src/app/terms/page.tsx",
   "src/app/accessibility/page.tsx",

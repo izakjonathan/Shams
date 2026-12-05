@@ -3,12 +3,10 @@ import localFont from "next/font/local";
 import "../styles/globals.css";
 import { SiteHeader } from "../features/site/components/SiteHeader";
 import { SiteFooter } from "../features/site/components/SiteFooter";
-import { contentRepository } from "../features/content";
+import { SITE_DESCRIPTION } from "../features/content/structured-data";
 import { AppShell } from "../features/site/components/AppShell";
 import { PreviewBanner } from "../features/site/components/PreviewBanner";
 import { allowIndexing, siteUrl } from "../lib/site";
-
-const event = contentRepository.getEvent();
 
 const agilera = localFont({
   src: "../../public/fonts/Agilera.woff",
@@ -25,11 +23,9 @@ export const metadata: Metadata = {
     default: "Shams for Humanity",
     template: "%s · Shams for Humanity",
   },
-  description: event.tagline,
+  description: SITE_DESCRIPTION,
   keywords: [
     "Shams for Humanity",
-    "Copenhagen festival",
-    "music festival Copenhagen",
     "charity festival",
     "humanitarian festival",
   ],
@@ -37,15 +33,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteUrl,
     siteName: "Shams for Humanity",
     title: "Shams for Humanity",
-    description: event.tagline,
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
     title: "Shams for Humanity",
-    description: event.tagline,
+    description: SITE_DESCRIPTION,
   },
   robots: {
     index: allowIndexing,

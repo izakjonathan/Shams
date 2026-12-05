@@ -219,9 +219,6 @@ export function RouteFade({ children, header }: { readonly children: ReactNode; 
       let target: HTMLElement | null = null;
       if (hash !== "#top") { try { target = document.getElementById(decodeURIComponent(hash.slice(1))); } catch { /* Invalid hash. */ } }
       const behavior = prefersReducedMotion() ? "auto" : "smooth";
-      if (hash === "#site-footer") scrollToDocumentBottom(behavior);
-      else if (target) target.scrollIntoView({ behavior, block: "start" });
-      else window.scrollTo({ top: 0, left: 0, behavior });
       // Preserve native anchor history so Back/Forward can restore a reading
       // position rather than silently discarding the destination hash.
       const anchorHref = `${destination.pathname}${destination.search}${destination.hash}`;
@@ -229,6 +226,9 @@ export function RouteFade({ children, header }: { readonly children: ReactNode; 
         if (options?.replace) window.history.replaceState(window.history.state, "", anchorHref);
         else window.history.pushState(window.history.state, "", anchorHref);
       }
+      if (hash === "#site-footer") scrollToDocumentBottom(behavior);
+      else if (target) target.scrollIntoView({ behavior, block: "start" });
+      else window.scrollTo({ top: 0, left: 0, behavior });
       if (options?.focusOnArrival) focusElement(target ?? document.getElementById("main-content"));
       return;
     }
@@ -237,16 +237,14 @@ export function RouteFade({ children, header }: { readonly children: ReactNode; 
     // wait for a pathname change that never arrives and trap focus until timeout.
     if (samePath) {
       const nextHref = `${destination.pathname}${destination.search}${destination.hash}`;
-      if (options?.replace) router.replace(nextHref, { scroll: false });
-      else router.push(nextHref, { scroll: false });
-      if (destination.hash) {
+      const scroll = Boolean(destination.hash);
+      if (options?.replace) router.replace(nextHref, { scroll });
+      else router.push(nextHref, { scroll });
+      if (scroll && options?.focusOnArrival) {
         afterPaint(() => {
           let target: HTMLElement | null = null;
           try { target = document.getElementById(decodeURIComponent(destination.hash.slice(1))); } catch { /* Invalid hash. */ }
-          if (destination.hash === "#top") window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-          else if (destination.hash === "#site-footer") scrollToDocumentBottom("auto");
-          else target?.scrollIntoView({ behavior: "auto", block: "start" });
-          if (options?.focusOnArrival) focusElement(target ?? document.getElementById("main-content"));
+          focusElement(target ?? document.getElementById("main-content"));
         });
       }
       return;

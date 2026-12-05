@@ -1,3 +1,9 @@
+## v2.11.0 country routes and content
+
+The shared public shell provides the splash, route curtain, desktop and mobile navigation, gallery behavior and accessibility safeguards. `/events/denmark` reads existing artist, programme, ticket and FAQ collections by their original IDs. `/artists/[slug]` remains canonical and its close control returns to the corresponding Denmark lineup row. Home forwards legacy Copenhagen fragments to the Denmark route in the browser.
+
+The existing `page` records store Denmark settings under `page-events-denmark` and individual UK events under `page-uk-event-<uuid>`. Denmark uses the checked-in Copenhagen details if no published settings exist. UK has no seeded events. The public repository uses the existing published read and draft-mode rules. UK date grouping uses Europe/London and retains published events in the previous list without a checkout button. The existing JSONB schema, version checks, revision history, audit trail and media references support this release without a migration.
+
 ## 2.10.6 — Multiple admin logins
 
 ## 2.10.18 — Sun motif and original header blending

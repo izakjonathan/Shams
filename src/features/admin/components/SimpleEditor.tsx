@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DENMARK_PAGE_ID, isEventPage } from "../../content/event-pages";
 import { RecordForm } from "./RecordForm";
 import { StructuredFields } from "./StructuredFields";
 import { saveRecordFormAction, createRecordFormAction, moveRecordFormAction } from "../actions/content";
@@ -25,12 +26,19 @@ export function SimpleRecordEditor({ record, writable, creating = false }: { rec
       <div className="simpleSave"><button className="adminPrimaryButton" name="intent" value="save" disabled={!writable}>{creating ? "Save draft" : record.status === "published" ? "Save published changes" : "Save changes"}</button>
       {creating && record.type === "gallery" && <button className="adminSecondaryButton" name="intent" value="publish" disabled={!writable}>Save &amp; publish</button>}
       {!creating && record.status !== "published" && <button className="adminSecondaryButton" name="intent" value="publish" disabled={!writable}>Publish</button>}</div>
-      {!creating && record.id !== "page-home" && <details className="simpleMore"><summary>More options</summary><div className="adminEditorActions"><Link href={`/admin/revisions/${record.type}/${encodeURIComponent(record.id)}`}>Revision history</Link><button className="adminSecondaryButton" name="intent" value="draft" disabled={!writable}>Move to draft</button><button className="adminDangerButton" name="intent" value="archive" disabled={!writable}>Archive</button></div></details>}
+      {!creating && record.id !== "page-home" && <details className="simpleMore"><summary>More options</summary><div className="adminEditorActions">
+        {isEventPage(record.id) && <Link href={`/admin/preview/page/${encodeURIComponent(record.id)}`}>Preview record</Link>}
+        <Link href={`/admin/revisions/${record.type}/${encodeURIComponent(record.id)}`}>Revision history</Link>
+        {record.id !== DENMARK_PAGE_ID && <>
+          <button className="adminSecondaryButton" name="intent" value="draft" disabled={!writable}>Move to draft</button>
+          <button className="adminDangerButton" name="intent" value="archive" disabled={!writable}>Archive</button>
+        </>}
+      </div></details>}
     </RecordForm>
   </div>;
 }
-export function SimpleCollection({ type, label, records, writable, template, selected }: { type: AdminContentType; label: string; records: AdminRecord[]; writable: boolean; template?: AdminRecord; selected?: string }) {
-  return <details className="simpleSection" id={label === "Homepage" ? "section-home" : `section-${type}`} open={selected?.startsWith(`${type}:`)}>
+export function SimpleCollection({ type, label, records, writable, template, selected, sectionId = `section-${type}` }: { type: AdminContentType; label: string; records: AdminRecord[]; writable: boolean; template?: AdminRecord; selected?: string; sectionId?: string }) {
+  return <details className="simpleSection" id={sectionId} open={selected?.startsWith(`${type}:`)}>
     <summary><span>{label}</span><span className="simpleCount">{records.length} <span aria-hidden="true">+</span></span></summary>
     <div className="simpleSectionBody">
       {records.length === 0 && <p>No entries yet.</p>}
@@ -39,7 +47,7 @@ export function SimpleCollection({ type, label, records, writable, template, sel
         <SimpleRecordEditor record={record} writable={writable} />
         {type !== "page" && <div className="simpleOrder">{([-1, 1] as const).map(direction => <RecordForm action={moveRecordFormAction} key={direction}><input type="hidden" name="type" value={type}/><input type="hidden" name="id" value={record.id}/><input type="hidden" name="expectedUpdatedAt" value={record.updatedAt ?? ""}/><input type="hidden" name="direction" value={direction}/><button disabled={!writable || (direction === -1 ? index === 0 : index === records.length - 1)}>{direction === -1 ? "↑ Move up" : "↓ Move down"}</button></RecordForm>)}</div>}
       </details>)}
-      {template && <details className="simpleAdd"><summary>+ Add {type === "ticket" ? "ticket" : type === "gallery" ? "image" : type === "faq" ? "FAQ" : type}</summary><SimpleRecordEditor record={template} writable={writable} creating /></details>}
+      {template && <details className="simpleAdd"><summary>+ Add {type === "ticket" ? "ticket" : type === "gallery" ? "image" : type === "faq" ? "FAQ" : type === "page" ? "UK event" : type}</summary><SimpleRecordEditor record={template} writable={writable} creating /></details>}
     </div>
   </details>;
 }

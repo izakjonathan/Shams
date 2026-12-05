@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { SunMark } from "../../../components/SunMark";
 import { FadeLink } from "../../../components/FadeLink";
 import { useRouteTransition } from "./RouteFade";
@@ -26,10 +27,10 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-const event = navigationRepository.getEventSummary();
 const primaryNavigation = navigationRepository.getPrimaryNavigation();
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const routeTransition = useRouteTransition();
   const routeTransitioning = routeTransition?.transitioning ?? false;
   const [menuPhase, setMenuPhase] = useState<MenuPhase>("closed");
@@ -220,7 +221,7 @@ export function SiteHeader() {
           <span>SHAMS / HUMANITY</span>
         </FadeLink>
         <nav className="desktopNav" aria-label="Primary navigation" inert={menuMounted || routeTransitioning}>
-          {primaryNavigation.map((item) => <FadeLink key={item.id} href={item.href}>{item.label}</FadeLink>)}
+          {primaryNavigation.map((item) => <FadeLink key={item.id} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>{item.label}</FadeLink>)}
         </nav>
         <button
           ref={menuButtonRef}
@@ -254,12 +255,12 @@ export function SiteHeader() {
         >
           <nav aria-label="Mobile navigation">
             {primaryNavigation.map((item, index) => (
-              <FadeLink className={item.id === "nav-tickets" ? "menuTicketLink" : undefined} style={{ "--menu-link-index": Math.min(index, 5) } as CSSProperties} key={item.id} onBeforeNavigate={closeMenuForNavigation} href={item.href}>
-                {item.mobileLabel ?? item.label} <span>{String(index + 1).padStart(2, "0")}</span>
+              <FadeLink style={{ "--menu-link-index": Math.min(index, 5) } as CSSProperties} key={item.id} onBeforeNavigate={closeMenuForNavigation} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
+                {item.label}
               </FadeLink>
             ))}
           </nav>
-          <div className="menuEventDetails"><span>{event.city}</span><p>{event.date}</p><span>Music · Art · Solidarity</span></div>
+          <p className="menuIdentity">Music · Art · Solidarity</p>
         </div>
       )}
     </>

@@ -1,3 +1,9 @@
+## v2.11.0 country-route coverage
+
+- Run `npm run verify` for the release validators, lint, unit tests, typecheck, production build and Playwright projects for desktop Chromium and mobile WebKit.
+- Run `node scripts/test-public-media-local.mjs` after the build to check legacy database records, Denmark settings, UK draft preview, publishing, date grouping, archival and isolation, as well as existing auth and media behavior.
+- Run `npm run test:db` against isolated PostgreSQL 17 for transaction, versioning and concurrency regressions.
+
 ## Current validation — 2.10.6
 
 ## 2.10.18 verification

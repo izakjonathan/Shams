@@ -1,3 +1,4 @@
+import { denmarkEvent } from "./event-pages";
 import { contentRepository } from "./repository";
 import type { AdminContentType } from "./admin-validation";
 
@@ -49,6 +50,7 @@ function baselineRecords(type: AdminContentType): readonly Record<string, unknow
   if (type === "faq") return contentRepository.getFaqs() as unknown as Record<string, unknown>[];
   return [
     contentRepository.getHome(),
+    denmarkEvent,
     contentRepository.getInformationPage("privacy"),
     contentRepository.getInformationPage("terms"),
     contentRepository.getInformationPage("accessibility"),

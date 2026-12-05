@@ -3,7 +3,7 @@ import { skipSplash, waitForRouteIdle } from "./helpers";
 
 test("mobile reveals are one-shot, keyboard-safe and obey live Reduce Motion", async ({ page }) => {
   await skipSplash(page);
-  await page.goto("/");
+  await page.goto("/events/denmark");
   const row = page.locator(".artistRow").first();
   await expect(row).toHaveClass(/isLowerRevealPending/);
   // Focus a below-screen control without scrolling first: it must become readable.
@@ -102,7 +102,7 @@ test("slow gallery media never makes the current image disappear", async ({ page
 test("reduced motion skips the first splash and keeps menus, filters and FAQ usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/events/denmark");
   await expect(page.locator(".splashScreen")).toBeHidden();
   await expect(page.locator(".siteShell")).toHaveJSProperty("inert", false);
   await expect(page.locator(".heroTitleLine > span").first()).toHaveCSS("animation-name", "none");
@@ -124,7 +124,7 @@ test("reduced motion skips the first splash and keeps menus, filters and FAQ usa
 test("all content remains readable without IntersectionObserver", async ({ page }) => {
   await skipSplash(page);
   await page.addInitScript(() => { delete (window as unknown as { IntersectionObserver?: unknown }).IntersectionObserver; });
-  await page.goto("/");
+  await page.goto("/events/denmark");
   await expect(page.locator(".isLowerRevealPending")).toHaveCount(0);
   await expect(page.locator('.ticketGrid article:not([data-availability="sold-out"])').first()).toHaveCSS("opacity", "1");
 });
@@ -141,7 +141,7 @@ test("splash is bounded when unrelated page images are delayed", async ({ page }
 test("small screens have no horizontal overflow after motion and menu interactions", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await skipSplash(page);
-  await page.goto("/");
+  await page.goto("/events/denmark");
   await page.locator(".ticketGrid").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
@@ -154,7 +154,7 @@ test("small screens have no horizontal overflow after motion and menu interactio
 test("server content stays readable with JavaScript disabled", async ({ browser, baseURL, ignoreHTTPSErrors }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL, ignoreHTTPSErrors, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/events/denmark");
   await expect(page.locator(".splashScreen")).toBeHidden();
   await expect(page.locator(".siteShell")).toHaveCSS("opacity", "1");
   await expect(page.locator(".hero h1")).toBeVisible();
@@ -165,11 +165,12 @@ test("server content stays readable with JavaScript disabled", async ({ browser,
 test("search-only navigation bypasses the curtain and browser Back restores reading position", async ({ page }) => {
   await skipSplash(page);
   await page.goto("/?motion-query=1");
-  await page.locator("#lineup").scrollIntoViewIfNeeded();
+  await page.locator("#about").scrollIntoViewIfNeeded();
   const readingY = await page.evaluate(() => window.scrollY);
   await page.locator('.siteHeader a[href="/#top"]').first().click();
   await expect(page).toHaveURL(/\/#top$/);
   await expect(page.locator(".routeTransitionVeil")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
   await page.goBack();
   await expect(page).toHaveURL(/motion-query=1/);
   await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 6000 }).toBeGreaterThan(Math.max(0, readingY - 200));

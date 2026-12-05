@@ -1,11 +1,10 @@
+import { DENMARK_PATH, UK_PATH } from "../event-pages";
 import type { NavigationItem } from "../models";
 
 export const primaryNavigation = [
-  { id: "nav-about", sortOrder: 1, status: "published", label: "About", mobileLabel: "About", href: "/#about" },
-  { id: "nav-artists", sortOrder: 2, status: "published", label: "Artists", mobileLabel: "Artists", href: "/#lineup" },
-  { id: "nav-info", sortOrder: 3, status: "published", label: "Info", mobileLabel: "Event info", href: "/#info" },
-  { id: "nav-programme", sortOrder: 4, status: "published", label: "Programme", mobileLabel: "Programme", href: "/#programme" },
-  { id: "nav-tickets", sortOrder: 5, status: "published", label: "Tickets", mobileLabel: "Tickets", href: "/#tickets" },
+  { id: "nav-home", sortOrder: 1, status: "published", label: "Home", href: "/" },
+  { id: "nav-denmark", sortOrder: 2, status: "published", label: "Events in Denmark", href: DENMARK_PATH },
+  { id: "nav-uk", sortOrder: 3, status: "published", label: "Events in UK", href: UK_PATH },
 ] as const satisfies readonly NavigationItem[];
 
 export const informationNavigation = [

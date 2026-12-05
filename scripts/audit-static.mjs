@@ -344,7 +344,7 @@ for (const file of adminRequired) {
   if (!existsSync(join(root, file))) errors.push(`Missing v2.1.0 admin/database file: ${file}`);
 }
 const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-if (packageJson.version !== "2.10.27") errors.push("package.json version must be 2.10.27.");
+if (packageJson.version !== "2.11.0") errors.push("package.json version must be 2.11.0.");
 if (readFileSync(resolve(root, "src/styles/footer.css"), "utf8").includes("footerCanvasBleed")) errors.push("Footer must not regain flow-based canvas bleed that increases its height.");
 
 // v2.1.8 artist arrow size regression guard
@@ -532,7 +532,7 @@ if (publicRepository242.includes('from "../db/client"') || publicRepository242.i
 if (!databaseRecords242.includes('import "server-only"') || !databaseRecords242.includes('from "../../db/client"')) errors.push("The database public-record adapter must remain an explicit server-only module.");
 if (!nextConfig242.includes('serverExternalPackages: ["postgres"]')) errors.push("The postgres driver must be externalized from Next.js server bundles.");
 if (!package242.includes('"audit:boundaries"') || !package242.includes('npm run audit:boundaries')) errors.push("Runtime-boundary checks must be part of release scripts and prebuild.");
-for (const path of ["src/app/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/app/accessibility/page.tsx", "src/app/contact/page.tsx", "src/app/artists/[slug]/page.tsx", "src/app/admin/layout.tsx", "src/app/api/preview/route.ts", "src/app/api/preview/exit/route.ts"]) {
+for (const path of ["src/app/page.tsx", "src/app/events/denmark/page.tsx", "src/app/events/uk/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/app/accessibility/page.tsx", "src/app/contact/page.tsx", "src/app/artists/[slug]/page.tsx", "src/app/admin/layout.tsx", "src/app/api/preview/route.ts", "src/app/api/preview/exit/route.ts"]) {
   if (!readFileSync(resolve(root, path), "utf8").includes('export const runtime = "nodejs";')) errors.push(`${path} must declare the Node.js runtime.`);
 }
 
@@ -609,8 +609,14 @@ if (!motionRevealStyles.includes("--lower-reveal-distance: 16px") || !motionReve
 const eventGallery = readFileSync(resolve(root, "src/features/site/components/EventGallery.tsx"), "utf8");
 const galleryData = readFileSync(resolve(root, "src/features/content/data/gallery.ts"), "utf8");
 const galleryStyles = readFileSync(resolve(root, "src/styles/gallery.css"), "utf8");
-if (!publicHome245.includes("<EventGallery images={gallery}") || publicHome245.indexOf("<EventGallery images={gallery}") > publicHome245.indexOf('className="lineup section')) {
-  errors.push("The event gallery must render immediately before the Artists section.");
+const denmarkPage = readFileSync(resolve(root, "src/features/site/components/DenmarkPage.tsx"), "utf8");
+if (!publicHome245.includes("<EventGallery images={gallery}") || denmarkPage.includes("<EventGallery")) {
+  errors.push("The event atmosphere gallery belongs on Home.");
+}
+for (const id of ["lineup", "info", "programme", "tickets", "faq"]) {
+  const section = `id="${id}"`;
+  const source = id === "tickets" ? readFileSync(resolve(root, "src/features/site/components/TicketSection.tsx"), "utf8") : denmarkPage;
+  if (!source.includes(section) || publicHome245.includes(section)) errors.push(`The Copenhagen section ${id} belongs on the Denmark route.`);
 }
 for (const required of [
   'aria-label="Event atmosphere gallery"',
@@ -732,7 +738,7 @@ if (!dbVerify293.includes("Content JSON metadata mismatch") || !dbVerify293.incl
 
 if (!dbPublicRecords293.includes("completeRecordFromCanonicalBaseline")) errors.push("Public database records must complete missing canonical fields before validation.");
 if (!dbVerify293.includes("Canonical content fields missing")) errors.push("Database verification must detect incomplete canonical record shapes.");
-for (const route of ["src/app/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/app/accessibility/page.tsx", "src/app/contact/page.tsx", "src/app/artists/[slug]/page.tsx"]) {
+for (const route of ["src/app/page.tsx", "src/app/events/denmark/page.tsx", "src/app/events/uk/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/app/accessibility/page.tsx", "src/app/contact/page.tsx", "src/app/artists/[slug]/page.tsx"]) {
   const source = readFileSync(resolve(root, route), "utf8");
   if (!source.includes('export const dynamic = "force-dynamic"')) errors.push(`${route} must avoid build-time database prerendering in database mode.`);
 }

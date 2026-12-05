@@ -1,4 +1,5 @@
 import { ImageUploadField } from "./ImageUploadField";
+import { DENMARK_FIELDS, DENMARK_PAGE_ID, UK_FIELDS, isEventPage } from "../../content/event-pages";
 import { HOME_FIELDS } from "../../content/home-fields";
 import type { AdminContentType, AdminRecord } from "../server/content-admin";
 
@@ -13,6 +14,18 @@ function lines(data: Record<string, unknown>, key: string): string {
 
 export function StructuredFields({ record, type }: { record: AdminRecord; type: AdminContentType }) {
   const data = record.data;
+  if (type === "page" && isEventPage(record.id)) {
+    const denmark = record.id === DENMARK_PAGE_ID;
+    return <>{Object.entries(denmark ? DENMARK_FIELDS : UK_FIELDS).map(([key, label]) => {
+      const required = denmark ? !["travel", "ticketUrl"].includes(key) : key === "name";
+      return <label key={key}>{label}
+        {["description", "experience", "access", "artists", "programme", "practical"].includes(key)
+          ? <textarea name={key} className="adminTextarea--short" defaultValue={value(data, key)} required={required} />
+          : <input name={key} type={key === "ticketUrl" ? "url" : ["startDate", "endDate"].includes(key) ? "date" : "text"} defaultValue={value(data, key)} required={required} />}
+        {!denmark && key === "startDate" && <small>Required to publish. Dates use UK local time.</small>}
+      </label>;
+    })}</>;
+  }
   if (record.id === "page-home") return <>{Object.entries(HOME_FIELDS).map(([group, definition]) => {
     const values = data[group] as Record<string, unknown>;
     return <details className="simpleHomeGroup" key={group}><summary>{definition.label}</summary><div>{Object.entries(definition.fields).map(([key, label]) => <label key={key}>{label}<textarea className="adminTextarea--short" name={`home:${group}:${key}`} defaultValue={Array.isArray(values?.[key]) ? lines(values, key) : value(values ?? {}, key)} required />{Array.isArray(values?.[key]) && <small>One entry per line.</small>}</label>)}</div></details>;

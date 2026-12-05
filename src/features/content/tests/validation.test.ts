@@ -87,3 +87,18 @@ test("only approved Vercel Blob image URLs are accepted", () => {
     "https://abc123.public.blob.vercel-storage.com/shams/123e4567-e89b-12d3-a456-426614174000.webp?download=1",
   ]) assert.equal(publicImageOrBaseline(rejected, undefined), MEDIA_PLACEHOLDER);
 });
+
+test("UK publication requires a real date and safe ticket URL", () => {
+  const id = "page-uk-event-fe34c6d9-280b-4830-849b-f7a1320365e7";
+  const metadata = { id, type: "page", slug: null, status: "published", sortOrder: 0 } as const;
+  const event = {
+    id, status: metadata.status, name: "Test event", startDate: "2028-02-29", endDate: "",
+    description: "", city: "", venue: "", artists: "", programme: "", practical: "", ticketUrl: "",
+  };
+  assert.doesNotThrow(() => validateAdminRecord(event, metadata));
+  assert.throws(() => validateAdminRecord({ ...event, startDate: "" }, metadata), /before publishing/);
+  assert.throws(() => validateAdminRecord({ ...event, startDate: "2027-02-29" }, metadata), /valid event dates/);
+  assert.throws(() => validateAdminRecord({ ...event, endDate: "2028-02-28" }, metadata), /after the first day/);
+  assert.throws(() => validateAdminRecord({ ...event, ticketUrl: "https://user:pass@example.com/" }, metadata), /valid HTTPS/);
+  assert.doesNotThrow(() => validateAdminRecord({ ...event, status: "draft", startDate: "" }, { ...metadata, status: "draft" }));
+});

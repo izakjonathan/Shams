@@ -1,8 +1,5 @@
 import { ImageResponse } from "next/og";
-import { contentRepository } from "../features/content";
 import { siteTheme } from "../lib/theme";
-
-const event = contentRepository.getEvent();
 
 export const runtime = "edge";
 export const alt = "Shams for Humanity";
@@ -38,19 +35,6 @@ export default async function OpengraphImage() {
           }}
         >
           SHAMS / HUMANITY
-        </div>
-        <div
-          style={{
-            position: "absolute",
-            top: 56,
-            right: 64,
-            fontSize: 22,
-            letterSpacing: 2,
-            textTransform: "uppercase",
-            display: "flex",
-          }}
-        >
-          {event.city} · {event.date}
         </div>
         <div
           style={{
