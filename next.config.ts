@@ -9,7 +9,7 @@ function externalFormOrigin(): string | null {
   return action ? new URL(action).origin : null;
 }
 
-function contentSecurityPolicy(): string {
+function contentSecurityPolicy(upgradeInsecureRequests: boolean): string {
   const formActionOrigins = ["'self'", externalFormOrigin()].filter(Boolean).join(" ");
 
   return [
@@ -29,7 +29,7 @@ function contentSecurityPolicy(): string {
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",
-    ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
+    ...(upgradeInsecureRequests ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 
@@ -41,7 +41,6 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
   },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
 ];
 
 const nextConfig: NextConfig = {
@@ -49,7 +48,14 @@ const nextConfig: NextConfig = {
   images: { qualities: [75, 90], remotePatterns: [{ protocol: "https", hostname: "**.public.blob.vercel-storage.com", pathname: "/shams/**" }] },
   serverExternalPackages: ["postgres"],
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // WebKit upgrades loopback asset requests to HTTPS even when the local server uses HTTP.
+    const localHost = { type: "host", value: "(?:localhost|127\\.0\\.0\\.1)" } as const;
+    const csp = (upgrade: boolean) => [{ key: "Content-Security-Policy", value: contentSecurityPolicy(upgrade) }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/:path*", has: [localHost], headers: csp(false) },
+      { source: "/:path*", missing: [localHost], headers: csp(process.env.NODE_ENV === "production") },
+    ];
   },
 };
 
